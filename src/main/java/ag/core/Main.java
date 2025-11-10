@@ -2,45 +2,47 @@ package ag.core;
 
 import ag.core.entity.User;
 import ag.core.service.UserService;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.Random;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
-@SpringBootApplication
+@Configuration
+@ComponentScan
 public class Main {
     public static void main(String[] args) {
-        ApplicationContext context = SpringApplication.run(Main.class, args);
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(Main.class);
 
         UserService userService = context.getBean(UserService.class);
 
-        performAllOperations(userService);
-    }
+        System.out.println(
+                userService.getAllUsers().stream()
+                        .map(User::getUsername)
+                        .collect(Collectors.joining(" , "))
+        );
+        System.out.println("Кол-во пользователей : " + userService.getAllUsers().size());
 
-    private static void performAllOperations(UserService userService) {
-        try {
-            // 1. СОЗДАНИЕ ПОЛЬЗОВАТЕЛЕЙ
-            User user1 = userService.createUser("Ivan");
-            User user2 = userService.createUser("Alexandr");
-
-            // 2. ПОЛУЧЕНИЕ ПОЛЬЗОВАТЕЛЯ ПО ID
-            Optional<User> foundedUser = userService.getUserById(user1.getId());
-
-            // 3. ПОЛУЧЕНИЕ ВСЕХ ПОЛЬЗОВАТЕЛЕЙ
-            List<User> allUsers = userService.getAllUsers();
-
-            // 4. ОБНОВЛЕНИЕ ПОЛЬЗОВАТЕЛЯ
-            user2.setUsername("Sergey");
-            User updatedUser = userService.updateUser(user2);
-
-            // 5. УДАЛЕНИЕ ПОЛЬЗОВАТЕЛЯ ПО ID
-            String statusDeletedUser = userService.deleteUser(user1.getId());
-            System.out.println(statusDeletedUser);
-
-        } catch (Exception e) {
-            System.err.println("Ошибка во время выполнения операций: " + e.getMessage());
+        boolean toggle = false;
+        for (int i = 0; i < 2; i++) {
+            String newUsername = "user" + UUID.randomUUID().toString().substring(0, 5);
+            if (toggle){
+                userService.createUser(newUsername);
+            }
         }
+
+        for (int i = 1; i < 4; i++) {
+            long randId = new Random().nextInt(userService.getAllUsers().size());
+            userService.getUsernameById(randId).ifPresentOrElse(
+                    name -> System.out.println("ID: " + randId + " - " + "username: " + name),
+                    () -> System.out.println("Пользователь с ID: " + randId + " не найден")
+            );
+        }
+
+        userService.changeUsername(10,"user_2");
+        userService.deleteUser(11);
+        context.close();
     }
 }

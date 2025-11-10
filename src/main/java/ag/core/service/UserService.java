@@ -2,41 +2,52 @@ package ag.core.service;
 
 import ag.core.dao.UserDao;
 import ag.core.entity.User;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class UserService {
-
     private final UserDao userDao;
 
-    public User createUser(String username) {
-        User user = new User(username);
-        return userDao.save(user);
-    }
-
-
-    public String deleteUser(Long id) {
-        if (userDao.existsById(id)) {
-            userDao.deleteById(id);
-            return "Пользователь успешно удален";
-        }
-        return "Не удалось удалить пользователя";
-    }
-
-    public Optional<User> getUserById(Long id) {
-        return userDao.findById(id);
+    public UserService(UserDao userDao) {
+        this.userDao = userDao;
     }
 
     public List<User> getAllUsers() {
         return userDao.findAll();
     }
 
-    public User updateUser(User user) {
-        return userDao.save(user);
+    public Optional<String> getUsernameById(Long id) {
+        return userDao.findById(id).map(User::getUsername);
+    }
+
+    public void createUser(String username) {
+        userDao.create(username);
+        System.out.println("Пользователь с именем: " + username + " успешно создан");
+    }
+
+    public void changeUsername(long id, String newUsername) {
+        Optional<User> userOpt = userDao.findById(id);
+        if (userOpt.isPresent()) {
+            if(!userOpt.get().getUsername().equals(newUsername)){
+                System.out.println("Пользователь: " + userOpt.get().getUsername() + " изменил имя на: " + newUsername);
+                userDao.update(new User(id, newUsername));
+            }else
+                System.out.println("Имя: " + newUsername + " уже используется");
+        } else {
+            System.out.println("Пользователь с ID " + id + " не найден.");
+        }
+    }
+
+    public void deleteUser(long id) {
+        Optional<User> userOpt = userDao.findById(id);
+        if (userOpt.isPresent()) {
+            userDao.delete(id);
+            System.out.println("Пользователь с ID: " + id + " успешно удалён");
+        } else {
+            System.out.println("Пользователь с ID: " + id + " не найден");
+        }
     }
 }

@@ -1,12 +1,43 @@
 package ag.core.dao;
 
 import ag.core.entity.User;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-@Repository
-public interface UserDao extends JpaRepository<User, Long> {
-    User findByUsername(String username);
+import java.util.List;
+import java.util.Optional;
 
-    boolean existsByUsername(String username);
+@Repository
+public class UserDao {
+    private final JdbcTemplate jdbcTemplate;
+
+    public UserDao(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public List<User> findAll() {
+        String sql = "SELECT * FROM users";
+        return jdbcTemplate.query(sql, new UserMapper());
+    }
+
+    public void create(String username) {
+        String sql = "INSERT INTO users (username) VALUES (?)";
+        jdbcTemplate.update(sql, username);
+    }
+
+    public Optional<User> findById(Long id) {
+        String sql = "SELECT * FROM users WHERE id = ?";
+        List<User> result = jdbcTemplate.query(sql, new UserMapper(), id);
+        return result.isEmpty() ? Optional.empty() : Optional.of(result.get(0));
+    }
+
+    public void update(User user) {
+        String sql = "UPDATE users SET username = ? WHERE id = ?";
+        jdbcTemplate.update(sql, user.getUsername(), user.getId());
+    }
+
+    public void delete(Long id) {
+        String sql = "DELETE FROM users WHERE id = ?";
+        jdbcTemplate.update(sql, id);
+    }
 }
