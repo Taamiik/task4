@@ -1,9 +1,11 @@
 server:
+  servlet:
+    context-path: "/bank"
   port: 8080
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/users
+    url: jdbc:postgresql://localhost:5432/task4
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
